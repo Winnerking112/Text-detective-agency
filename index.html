@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diamond's Detective Agency - Play Free Text Mystery Game Online</title>
+    <style>
+        /* Base Dark Noir Styling */
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #0c0c0e;
+            color: #d1d5db;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #27272a;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+        h2, h3, h4 {
+            color: #00ff00;
+            margin-top: 0;
+        }
+
+        button {
+            background-color: #18181b;
+            color: #00ff00;
+            border: 1px solid #00ff00;
+            padding: 10px 18px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            background-color: #00ff00;
+            color: #0c0c0e;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .active-screen {
+            display: block;
+        }
+
+        /* Email Box / Mail Feed */
+        .email-list {
+            max-height: 550px;
+            overflow-y: auto;
+            border: 2px solid #27272a;
+            background: #111113;
+            border-radius: 4px;
+        }
+
+        .email-item {
+            padding: 20px;
+            border-bottom: 1px solid #27272a;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .email-item:hover {
+            background-color: #1f1f23;
+        }
+
+        .meta-tags {
+            margin-top: 8px;
+            display: flex;
+            gap: 15px;
+            font-size: 0.85em;
+        }
+
+        .tag-difficulty { color: #ffaa00; }
+        .tag-reward { color: #00ff00; }
+        .tag-author { color: #38bdf8; }
+
+        /* Container Blocks */
+        .case-container {
+            background: #111113;
+            padding: 30px;
+            border: 2px solid #27272a;
+            border-radius: 6px;
+            position: relative;
+        }
+
+        .police-review-large {
+            background: #18181b;
+            padding: 20px;
+            border-left: 4px solid #3f3f46;
+            margin: 20px 0;
+            font-size: 1.1em;
+            color: #f3f4f6;
+            white-space: pre-line;
+        }
+
+        .top-right-solve {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+        }
+
+        .evidence-tabs {
+            margin: 25px 0 15px 0;
+            display: flex;
+            gap: 12px;
+        }
+
+        .evidence-content {
+            padding: 20px;
+            background: #18181b;
+            border: 1px dashed #27272a;
+            border-left: 4px solid #00ff00;
+            min-height: 100px;
+        }
+
+        .action-btns {
+            margin-top: 35px;
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .reward-callout {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #00ff00;
+            background: rgba(0, 255, 0, 0.1);
+            padding: 8px 15px;
+            border-radius: 4px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            color: #38bdf8;
+            margin-bottom: 5px;
+        }
+
+        /* Modals and Overlays */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #111113;
+            border: 2px solid #00ff00;
+            padding: 30px;
+            z-index: 10;
+            width: 450px;
+            box-shadow: 0 0 25px rgba(0,0,0,0.7);
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.85);
+            z-index: 5;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            background: #18181b;
+            color: #fff;
+            border: 1px solid #3f3f46;
+            padding: 10px;
+            margin-top: 8px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h2>CRIME NET CENTRAL INDEX</h2>
+            <p style="margin: 5px 0 0 0; color: #71717a;">Status: Secure Client Connection Active</p>
+        </div>
+        <div>
+            <span style="font-size: 1.2em;">Balance: <strong style="color: #00ff00;">$<span id="balance-display">1500</span></strong></span>
+        </div>
+    </header>
+
+    <!-- SCREEN 1: THE INBOX SCREEN -->
+    <div id="screen-inbox" class="screen active-screen">
+        <h3>📥 INCOMING OPERATIONS FILE</h3>
+        
+        <div class="email-list" id="case-list-container">
+            <!-- Loaded dynamically via JS -->
+        </div>
+        
+        <br>
+        <button onclick="goToUploadScreen()">+ Upload Custom Case (Costs $<span id="btn-cost-display">1000</span>)</button>
+        <button onclick="resetGameData()" style="border-color: #ef4444; color: #ef4444; margin-left: 10px;">Reset Progress</button>
+    </div>
+
+    <!-- SCREEN 2: INITIAL POLICE BRIEFING -->
+    <div id="screen-review" class="screen">
+        <div class="case-container">
+            <h3>FILE PREVIEW: Dispatch Dossier</h3>
+            <div id="review-text-box" class="police-review-large"></div>
+            
+            <div class="action-btns">
+                <div id="take-case-btn-container"></div>
+                <button onclick="showScreen('screen-inbox')" style="border-color: #ef4444; color: #ef4444;">LEAVE IT</button>
+                <div class="reward-callout" id="preview-reward-display">Bounty: $0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: ACTIVE INVESTIGATION HUB -->
+    <div id="screen-active-case" class="screen">
+        <div class="case-container">
+            <button class="top-right-solve" onclick="openSolveModal()">SOLVE CASE</button>
+            <h3 id="active-case-title">Case File Overview</h3>
+            <div id="active-police-review" class="police-review-large"></div>
+            <hr style="border-color: #27272a;">
+            
+            <h4>Database Sub-Files:</h4>
+            <div class="evidence-tabs">
+                <button onclick="showTab('victim-statements')">Family/Friend Statements</button>
+                <button onclick="showTab('postmortem-report')">Postmortem & Autopsy</button>
+                <button onclick="showTab('physical-evidence')">Crime Scene Materials</button>
+            </div>
+            <div id="victim-statements" class="evidence-content tab-content"></div>
+            <div id="postmortem-report" class="evidence-content tab-content"></div>
+            <div id="physical-evidence" class="evidence-content tab-content"></div>
+        </div>
+    </div>
+
+    <!-- SCREEN 4: CASE UPLOAD CREATOR FORM -->
+    <div id="screen-upload" class="screen">
+        <div class="case-container">
+            <h3>🛠️ CRIMENET DATABASE CREATOR</h3>
+            <p style="color: #a1a1aa; margin-bottom: 25px;">Design your database mystery. Publishing costs **$<span id="form-cost-display">1000</span> game money**. Max payout value allowed is **$500**.</p>
+            
+            <form id="case-creation-form" onsubmit="submitNewCase(event)">
+                <div class="form-group">
+                    <label>Investigator Nickname / Author Name</label>
+                    <input type="text" id="create-author" placeholder="e.g., Diamond" required>
+                </div>
+                <div class="form-group">
+                    <label>Case Title</label>
+                    <input type="text" id="create-title" placeholder="e.g., The Shadow Alley Heist" required>
+                </div>
+                <div class="form-group">
+                    <label>Case Difficulty Level</label>
+                    <select id="create-difficulty">
+                        <option value="Simple">Simple</option>
+                        <option value="Easy">Easy</option>
+                        <option value="Normal" selected>Normal</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Hard">Hard</option>
+                        <option value="Extreme">Extreme</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Bounty Reward Payout ($) - Max $500</label>
+                    <input type="number" id="create-reward" min="50" max="500" value="300" required>
+                </div>
+                <div class="form-group">
+                    <label>Initial Police Review</label>
+                    <textarea id="create-review" rows="4" placeholder="Write main story brief here..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Witness Statements</label>
+                    <textarea id="create-statements" rows="3" placeholder="Wife: '...' Friend: '...'" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Postmortem / Autopsy Report</label>
+                    <textarea id="create-postmortem" rows="2" placeholder="Toxicology data..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Evidence Found</label>
+                    <textarea id="create-evidence" rows="2" placeholder="Dropped objects..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Suspect Names List (Separate names with commas)</label>
+                    <input type="text" id="create-suspects" placeholder="e.g., Brother, Stranger, Suicide" required>
+                </div>
+                <div class="form-group">
+                    <label>The True Answer (Must match a suspect name perfectly)</label>
+                    <input type="text" id="create-correct" placeholder="e.g., Suicide" required>
+                </div>
+                <div class="action-btns">
+                    <button type="submit" style="border-color: #00ff00; color: #00ff00;">PUBLISH FILE (-$<span id="submit-cost-display">1000</span>)</button>
+                    <button type="button" onclick="showScreen('screen-inbox')" style="border-color: #ef4444; color: #ef4444;">CANCEL</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- SOLUTION MODAL -->
+    <div id="overlay" class="overlay"></div>
+    <div id="solve-modal" class="modal">
+        <h3>Final Accusation Submission</h3>
+        <label for="accused-murderer">Who is the perpetrator / cause of death?</label>
+        <select id="accused-murderer"></select>
+        <br><br>
+        <label for="accused-motive">What was the motive? (Optional)</label>
+        <textarea id="accused-motive" rows="3" placeholder="Enter theory text..."></textarea>
+        <br><br>
+        <button onclick="submitAccusation()">SUBMIT REPORT</button>
+        <button onclick="closeSolveModal()" style="border-color: #71717a; color: #71717a;">ABORT</button>
+    </div>
+
+    <script>
+        // Game State Core Defaults
+        let bankBalance = 1500;
+        let solvedCasesHistory = [];
+        let createdCasesHistory = [];
+        let savedAuthorName = "";
+        let uploadCount = 0; 
+        let activeCaseKey = "";
+
+        // Default system cases (Expanded to exactly 20 complex mysteries)
+        const baseCases = {
+            case1: {
+                title: "The Midnight Tea Incident",
+                difficulty: "Medium",
+                author: "System AI",
+                reward: 500,
+                review: "OFFICIAL REPORT:\nVictim was discovered slumped over his cedar wood desk at precisely 11:30 PM.\n\nFirst responders verified that the room was entirely secured from the inside with heavy deadbolts locked down. No forced signs of property disruption or glass breakage were identified on site.",
+                statements: "<strong>Wife:</strong> 'I brewed him a hot mug of chamomile tea to calm his nerves and went upstairs to sleep at 10 PM.'",
+                postmortem: "TOXICOLOGY RESULTS:\nChemical blood filtering discovered dense concentration amounts of potassium cyanide.",
+                evidence: "A custom copper skeleton key dropped cleanly behind the velvet drapery lines.",
+                suspects: ["Wife", "Brother", "Suicide"],
+                correctAnswer: "Wife"
+            },
+            case2: {
+                title: "The Fall at Highrise Manor",
+                difficulty: "Normal",
+                author: "System AI",
+                reward: 500,
+                review: "OFFICIAL REPORT:\nPatrol cars were redirected to the base of Highrise Towers after a pedestrian flagged down a body on the asphalt walkway. The victim fell from a 14th-story open balcony window.",
+                statements: "<strong>Business Partner:</strong> 'He lost our entire corporate investment pool yesterday. He called me breathing heavy, saying his whole life was ruined.'",
+                postmortem: "AUTOPSY BRIEF:\nSevere impact fractures consistent with massive fall heights. Hand examinations found zero defensive wounds.",
+                evidence: "Corporate debt foreclosure contracts laid bare on the center dining room table.",
+                suspects: ["Business Partner", "Suicide"],
+                correctAnswer: "Suicide"
+            },
+            case3: {
+                title: "The Poisoned Paintbrush",
+                difficulty: "Easy",
+                author: "System AI",
+                reward: 350,
+                review: "An eccentric local painter collapsed in his art studio during a private gallery preparation session. A half-finished oil painting sat on his easel.",
+                statements: "<strong>Art Dealer:</strong> 'He was desperate for fame, but his debts were crushing him. He told me this piece would make him immortal.'\n<strong>Apprentice:</strong> 'He had a strange habit of licking the tip of his paintbrushes to create finer lines.'",
+                postmortem: "High quantities of toxic lead-arsenic compounds found in the gastrointestinal tract.",
+                evidence: "A tube of antique emerald-green paint containing banned chemical compounds lay uncapped near his palette.",
+                suspects: ["Art Dealer", "Apprentice", "Suicide"],
+                correctAnswer: "Apprentice"
+            },
+            case4: {
+                title: "Death at 10,000 Feet",
+                difficulty: "Hard",
+                author: "System AI",
+                reward: 500,
+                review: "A wealthy skydiver plummeted to his death when his primary and backup parachutes failed to deploy during a routine team dive.",
+                statements: "<strong>Instructor:</strong> 'I inspected his gear pack myself an hour before the flight. Everything was perfectly coiled.'\n<strong>Ex-Wife:</strong> 'He loved risky stunts. It was only a matter of time before his luck ran completely thin.'",
+                postmortem: "Death caused entirely by massive deceleration impact. No foreign sedatives found in system.",
+                evidence: "Microscopic knife cuts were found slicing through the secondary parachute ripcords near the internal pack housing.",
+                suspects: ["Instructor", "Ex-Wife", "Suicide"],
+                correctAnswer: "Instructor"
+            },
+            case5: {
+                title: "The Locked Vault Enigma",
+                difficulty: "Medium",
+                author: "System AI",
+                reward: 400,
+                review: "A bank president was found dead inside his branch's hermetically sealed security vault. The digital timer lock was set to prevent openings until morning.",
+                statements: "<strong>Assistant:</strong> 'He went inside alone to audit the diamond reserves at 6 PM. No one else knows the override combination.'\n<strong>Guard:</strong> 'The cameras show no one entered or exited the corridor all night long.'",
+                postmortem: "Asphyxiation due to lack of oxygen. The vault ventilation valve had been manually shut from the exterior server hub.",
+                evidence: "The external ventilation grid switchboard logs show a mechanical lock command typed at 6:15 PM from the assistant's terminal desk.",
+                suspects: ["Assistant", "Guard", "Suicide"],
+                correctAnswer: "Assistant"
+            },
+            case6: {
+                title: "The Clockmaker's Last Gear",
+                difficulty: "Simple",
+                author: "System AI",
+                reward: 200,
+                review: "An elderly horologist was found lifeless at his workbench, face resting on a giant grandfather clock mechanism.",
+                statements: "<strong>Nephew:</strong> 'He was completely healthy, just working too hard on his masterpiece timepiece.'\n<strong>Rival:</strong> 'He stole my blueprints for the clock's escapement wheel. He deserved what was coming to him.'",
+                postmortem: "Cardiac arrest brought on by a sudden, highly potent ingestion of digitalis poison.",
+                evidence: "A half-empty cup of herbal coffee sits right next to the workbench tool tray.",
+                suspects: ["Nephew", "Rival", "Suicide"],
+                correctAnswer: "Nephew"
+            },
+            case7: {
+                title: "The Phantom Laboratory Fire",
+                difficulty: "Extreme",
+                author: "System AI",
+                reward: 500,
+                review: "A chemical researcher perished inside a blazing lab facility. The automated sprinkler system failed to activate.",
+                statements: "<strong>Lab Rival:</strong> 'He was about to publish a revolutionary cure formula that would destroy my career market share.'\n<strong>Janitor:</strong> 'I smelled thick gasoline fumes near the basement utility vents just minutes before the alarm rang.'",
+                postmortem: "The lungs contain zero carbon soot particles, proving the victim was already dead before the fire started.",
+                evidence: "A syringe hidden inside the lab trash bin showed trace chemical matches to an untraceable paralytic agent.",
+                suspects: ["Lab Rival", "Janitor", "Suicide"],
+                correctAnswer: "Lab Rival"
+            },
+            case8: {
+                title: "The Cabin in the Blizzard",
+                difficulty: "Normal",
+                author: "System AI",
+                reward: 450,
+                review: "A tech CEO was found stabbed in his remote mountain lodge while snowed in with two business associates.",
+                statements: "<strong>VP of Finance:</strong> 'I was down in the basement fixing the power generator when the shouting started.'\n<strong>Lead Developer:</strong> 'I was asleep in my room under heavy sedation due to my severe migraines.'",
+                postmortem: "Wound trajectory indicates a left-handed assailant swinging downward with extreme force.",
+                evidence: "A blood-smeared hunting knife found hidden behind the kitchen pantry. The VP of Finance is notably left-handed.",
+                suspects: ["VP of Finance", "Lead Developer", "Suicide"],
+                correctAnswer: "VP of Finance"
+            },
+            case9: {
+                title: "The Actor's Final Curtain",
+                difficulty: "Easy",
+                author: "System AI",
+                reward: 300,
+                review: "During the opening scene of a theater tragedy, a prop gun fired a real bullet instead of a blank, killing the lead actor instantly.",
+                statements: "<strong>Prop Master:</strong> 'I loaded safe, paper blanks into that revolver right before the curtains pulled open.'\n<strong>Understudy:</strong> 'The lead actor was terrible. I knew I would do a much better job filling the main role.'",
+                postmortem: "Ballistics match a standard .38 caliber lead bullet fired from close proximity.",
+                evidence: "Surveillance footage captures the understudy messing around with the prop crate during the makeup intermission.",
+                suspects: ["Prop Master", "Understudy", "Suicide"],
+                correctAnswer: "Understudy"
+            },
+            case10: {
+                title: "The Sunken Yacht Mystery",
+                difficulty: "Hard",
+                author: "System AI",
+                reward: 500,
+                review: "A millionaire's body was recovered from his luxury boat cabin after it drifted ashore empty. A massive leak was found in the hull.",
+                statements: "<strong>Captain:</strong> 'I escaped on the life raft when the engine compartment exploded out of nowhere.'\n<strong>Business Competitor:</strong> 'We settled our dispute over dinner on the deck before I took my private tender boat back to land.'",
+                postmortem: "Drowning is verified, but deep blunt force bruising is apparent on the back of the cranium.",
+                evidence: "A heavy brass scuba diving weight was found stained with human blood inside the captain's locker bunk.",
+                suspects: ["Captain", "Business Competitor", "Suicide"],
+                correctAnswer: "Captain"
+            },
+            case11: {
+                title: "The Ghostly Elevator Drop",
+                difficulty: "Medium",
+                author: "System AI",
+                reward: 400,
+                review: "An elevator cable snapped in a modern corporate skyscraper, sending the lone occupant crashing down to the basement floor.",
+                statements: "<strong>Maintenance Engineer:</strong> 'The safety braking mechanism was fully inspected yesterday morning.'\n<strong>Disgruntled Employee:</strong> 'The boss fired me over email yesterday. I told him he'd pay for treating us like garbage.'",
+                postmortem: "Massive internal trauma resulting from sudden impact force deceleration.",
+                evidence: "The elevator maintenance software logs show a forced administrative override command from the main engineer's server terminal.",
+                suspects: ["Maintenance Engineer", "Disgruntled Employee", "Suicide"],
+                correctAnswer: "Maintenance Engineer"
+            },
+            case12: {
+                title: "The Silent Greenhouse",
+                difficulty: "Normal",
+                author: "System AI",
+                reward: 350,
+                review: "A wealthy botanist was found lifeless in her exotic conservatory room, surrounded by rare tropical plants.",
+                statements: "<strong>Gardener:</strong> 'I was pruning the hedges outside all morning and didn't see anyone enter.'\n<strong>Sister:</strong> 'She was obsessed with developing a synthetic herbal pesticide to secure her business legacy.'",
+                postmortem: "Death by rapid inhalation of concentrated organophosphate nerve vapors.",
+                evidence: "The ventilation dials inside the greenhouse were manually flipped to recirculate internal air while locking down doors.",
+                suspects: ["Gardener", "Sister", "Suicide"],
+                correctAnswer: "Gardener"
+            },
+            case13: {
+                title: "The Chef's Special Soup",
+                difficulty: "Easy",
+                author: "System AI",
+                reward: 300,
+                review: "A harsh restaurant food critic collapsed at his table halfway through tasting a five-course gourmet meal.",
+                statements: "<strong>Head Chef:</strong> 'He has ruined dozens of restaurants with his reviews. But I would never taint my own food creation.'\n<strong>Waiter:</strong> 'I served the bowl straight from the kitchen counter lines. Nobody touched it but us.'",
+                postmortem: "Traces of fast-acting lethal nightshade extract identified in the soup leftovers.",
+                evidence: "A small dropper bottle containing nightshade extract was found discarded inside the waiter's apron uniform pocket.",
+                suspects: ["Head Chef", "Waiter", "Suicide"],
+                correctAnswer: "Waiter"
+            },
+            case14: {
+                title: "The Midnight Train Alibi",
+                difficulty: "Hard",
+                author: "System AI",
+                reward: 500,
+                review: "A high-profile politician was shot dead inside his private sleeper train compartment while traveling between stations.",
+                statements: "<strong>Bodyguard:</strong> 'I stood watch right outside his cabin door the whole journey. Nobody passed me.'\n<strong>Journalist:</strong> 'I was three cars back interviewing passengers for my morning print column.'",
+                postmortem: "Bullet wound entering behind the left ear track, fired cleanly from a suppressed firearm.",
+                evidence: "The exterior window lock of the compartment was sliced open from the outside train steps. The bodyguard has matching scratch wounds.",
+                suspects: ["Bodyguard", "Journalist", "Suicide"],
+                correctAnswer: "Bodyguard"
+            },
+            case15: {
+                title: "The Cryptographic Heist",
+                difficulty: "Extreme",
+                author: "System AI",
+                reward: 500,
+                review: "A master blockchain engineer was found dead at his desk, with his custom cold storage crypto wallet completely drained.",
+                statements: "<strong>Roommate:</strong> 'He was screaming at his computer monitor around midnight about a server network hack.'\n<strong>Business Partner:</strong> 'I was at home sleeping. His keys were stored inside an offline paper vault block.'",
+                postmortem: "Death by acute asphyxiation. Striation marks suggest a wire cord was utilized.",
+                evidence: "The paper vault was recovered ripped open. Latent fingerprints on the torn paper match the roommate's profile records.",
+                suspects: ["Roommate", "Business Partner", "Suicide"],
+                correctAnswer: "Roommate"
+            },
+            case16: {
+                title: "The Museum Antiquity Trap",
+                difficulty: "Normal",
+                author: "System AI",
+                reward: 400,
+                review: "A museum curator was crushed by a collapsing marble exhibit statue during late-night gallery rounds.",
+                statements: "<strong>Security Guard:</strong> 'The motion sensors didn't go off at all. It must have just tipped over on its own.'\n<strong>Collector:</strong> 'He refused to sell me that specific artifact piece. It's a tragedy it ended up destroyed.'",
+                postmortem: "Blunt crushing trauma to the chest cage cavity causing respiratory failure.",
+                evidence: "The support base wires holding the heavy marble statue up were cleanly severed using heavy-duty wire cutters.",
+                suspects: ["Security Guard", "Collector", "Suicide"],
+                correctAnswer: "Security Guard"
+            },
+            case17: {
+                title: "The Honeycomb Betrayal",
+                difficulty: "Simple",
+                author: "System AI",
+                reward: 250,
+                review: "An amateur apiarist/beekeeper was found dead in his garden orchard following a sudden swarming attack.",
+                statements: "<strong>Neighbor:</strong> 'He was allergic to stings, but he always wore his heavy protective canvas suits.'\n<strong>Business Partner:</strong> 'He wanted to back out of our commercial organic honey distribution deal.'",
+                postmortem: "Anaphylactic shock from dozens of bee stings. No physical defensive wounds present.",
+                evidence: "The protective mesh face shield of his canvas suit had been deliberately slit open using a razor blade.",
+                suspects: ["Neighbor", "Business Partner", "Suicide"],
+                correctAnswer: "Business Partner"
+            },
+            case18: {
+                title: "The Diamond Syndicate Bet",
+                difficulty: "Hard",
+                author: "System AI",
+                reward: 500,
+                review: "A high-stakes underground card player collapsed dead at the table directly after winning a massive jackpot hand.",
+                statements: "<strong>Dealer:</strong> 'He didn't eat or drink anything during the game session except his sealed bottled water.'\n<strong>Opponent:</strong> 'He cheated me out of my family fortune. He got what he deserved from the universe.'",
+                postmortem: "Ingestion of contact toxin chemical agents that absorb instantly through the skin barrier.",
+                evidence: "The card deck's winning cards were treated with a clear chemical layer. The dealer wore protective latex cards handling them.",
+                suspects: ["Dealer", "Opponent", "Suicide"],
+                correctAnswer: "Dealer"
+            },
+            case19: {
+                title: "The Antique Clocktower Plunge",
+                difficulty: "Medium",
+                author: "System AI",
+                reward: 450,
+                review: "The city historian fell from the open observation platform of the old town square clocktower building.",
+                statements: "<strong>Mayor:</strong> 'He was depressed about our plans to demolish the building for modern real estate development.'\n<strong>Contractor:</strong> 'I was checking structural beams on the lower levels when I heard the fall impact.'",
+                postmortem: "Severe fractures consistent with a major fall. Fibers from an expensive wool coat found under fingernails.",
+                evidence: "The contractor's luxury wool coat has ripped sleeves and matches the exact textile fibers recovered from the victim.",
+                suspects: ["Mayor", "Contractor", "Suicide"],
+                correctAnswer: "Contractor"
+            },
+            case20: {
+                title: "The Last Stage Illusion",
+                difficulty: "Extreme",
+                author: "System AI",
+                reward: 500,
+                review: "An illusionist failed to escape a water-filled glass tank during his live television broadcast performance.",
+                statements: "<strong>Assistant:</strong> 'I handed him the unlocking lockpicks right before the tank was lowered down.'\n<strong>Manager:</strong> 'He wanted to retire after this show, which would completely bankrupt my agency.'",
+                postmortem: "Drowning confirmed. No drug compounds or external physical marks found.",
+                evidence: "The lockpicks provided by the assistant were dummy metal cutouts painted to look functional, making the locks completely impossible to pick.",
+                suspects: ["Assistant", "Manager", "Suicide"],
+                correctAnswer: "Assistant"
+            }
+        };
+
+        let caseDatabase = {};
+
+        // Calculate dynamic cost based on count: 1st=1000, 2nd=1100, 3rd=1200, etc.
+        function getCurrentUploadCost() {
+            return 1000 + (uploadCount * 100);
+        }
+
+        // Load game state data dynamically from localStorage browser history
+        function loadGameState() {
+            if(localStorage.getItem('detective_balance')) {
+                bankBalance = parseInt(localStorage.getItem('detective_balance'));
+            }
+            if(localStorage.getItem('detective_solved_history')) {
+                solvedCasesHistory = JSON.parse(localStorage.getItem('detective_solved_history'));
+            }
+            if(localStorage.getItem('detective_created_history')) {
+                createdCasesHistory = JSON.parse(localStorage.getItem('detective_created_history'));
+            }
+            if(localStorage.getItem('detective_saved_author')) {
+                savedAuthorName = localStorage.getItem('detective_saved_author');
+            }
+            if(localStorage.getItem('detective_upload_count')) {
+                uploadCount = parseInt(localStorage.getItem('detective_upload_count'));
+            }
+
+            // Reassemble our total visible database
+            caseDatabase = { ...baseCases };
+            createdCasesHistory.forEach(customCase => {
+                caseDatabase[customCase.id] = customCase.data;
+            });
+
+            updateCostDisplays();
+        }
+
+        function saveGameState() {
+            localStorage.setItem('detective_balance', bankBalance);
+            localStorage.setItem('detective_solved_history', JSON.stringify(solvedCasesHistory));
+            localStorage.setItem('detective_created_history', JSON.stringify(createdCasesHistory));
+            localStorage.setItem('detective_saved_author', savedAuthorName);
+            localStorage.setItem('detective_upload_count', uploadCount);
+        }
+
+        function updateCostDisplays() {
+            const currentCost = getCurrentUploadCost();
+            document.getElementById('balance-display').innerText = bankBalance;
+            document.getElementById('btn-cost-display').innerText = currentCost;
+            document.getElementById('form-cost-display').innerText = currentCost;
+            document.getElementById('submit-cost-display').innerText = currentCost;
+        }
+
+        function renderCaseList() {
+            const container = document.getElementById('case-list-container');
+            container.innerHTML = "";
+            let itemsDisplayed = 0;
+            
+            for (const key in caseDatabase) {
+                if (solvedCasesHistory.includes(key)) continue;
+
+                const item = caseDatabase[key];
+                container.innerHTML += `
+                    <div class="email-item" onclick="reviewCase('${key}')">
+                        <h4>[FILE UNLOCKED] ${item.title}</h4>
+                        <p style="margin: 5px 0; color: #a1a1aa; font-size: 0.9em;">Incoming dossier alert awaiting expert analyst inspection...</p>
+                        <div class="meta-tags">
+                            <span class="tag-difficulty">📈 Level: ${item.difficulty}</span>
+                            <span class="tag-reward">💰 Reward: $${item.reward}</span>
+                            <span class="tag-author">👤 Author: ${item.author}</span>
+                        </div>
+                    </div>
+                `;
+                itemsDisplayed++;
+            }
+
+            if (itemsDisplayed === 0) {
+                container.innerHTML = "<div style='padding:40px; text-align:center; color:#71717a;'>No active cases remaining in the central index directory.</div>";
+            }
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+            document.getElementById(screenId).classList.add('active-screen');
+        }
+
+        function reviewCase(caseKey) {
+            activeCaseKey = caseKey;
+            const data = caseDatabase[caseKey];
+            document.getElementById('review-text-box').innerText = data.review;
+            document.getElementById('preview-reward-display').innerText = `Bounty: $${data.reward}`;
+            
+            const btnContainer = document.getElementById('take-case-btn-container');
+            btnContainer.innerHTML = `<button onclick="acceptCase()" style="border-color: #00ff00; color: #00ff00;">TAKE THE CASE</button>`;
+            
+            showScreen('screen-review');
+        }
+
+        function acceptCase() {
+            const data = caseDatabase[activeCaseKey];
+            document.getElementById('active-case-title').innerText = `OPERATION DETECTIVE LOGS: ${data.title}`;
+            document.getElementById('active-police-review').innerText = data.review;
+            document.getElementById('victim-statements').innerHTML = data.statements;
+            document.getElementById('postmortem-report').innerHTML = data.postmortem ? data.postmortem : "<em>No autopsy log was compiled.</em>";
+            document.getElementById('physical-evidence').innerHTML = data.evidence;
+
+            showTab('victim-statements');
+            showScreen('screen-active-case');
+        }
+
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+            document.getElementById(tabId).style.display = 'block';
+        }
+
+        function goToUploadScreen() {
+            const currentCost = getCurrentUploadCost();
+            if (bankBalance < currentCost) {
+                alert(`Insufficient clear balance. Registering this custom file requires a $${currentCost} network setup fee.`);
+                return;
+            }
+            
+            if (savedAuthorName) {
+                document.getElementById('create-author').value = savedAuthorName;
+            }
+            
+            showScreen('screen-upload');
+        }
+
+        function submitNewCase(event) {
+            event.preventDefault();
+
+            const prizeInput = parseInt(document.getElementById('create-reward').value);
+            if (prizeInput > 500) {
+                alert("System Restriction Error: You cannot set the custom case reward bounty higher than $500.");
+                return;
+            }
+
+            const currentCost = getCurrentUploadCost();
+            if (bankBalance < currentCost) return;
+
+            bankBalance -= currentCost;
+            savedAuthorName = document.getElementById('create-author').value.trim();
+
+            const rawSuspects = document.getElementById('create-suspects').value;
+            const suspectsArray = rawSuspects.split(',').map(name => name.trim());
+            const uniqueId = "custom_" + Date.now();
+
+            const customData = {
+                title: document.getElementById('create-title').value,
+                difficulty: document.getElementById('create-difficulty').value,
+                author: savedAuthorName,
+                reward: prizeInput,
+                review: document.getElementById('create-review').value,
+                statements: document.getElementById('create-statements').value,
+                postmortem: document.getElementById('create-postmortem').value,
+                evidence: document.getElementById('create-evidence').value,
+                suspects: suspectsArray,
+                correctAnswer: document.getElementById('create-correct').value.trim()
+            };
+
+            createdCasesHistory.push({ id: uniqueId, data: customData });
+            caseDatabase[uniqueId] = customData;
+            uploadCount++; 
+
+            saveGameState();
+            updateCostDisplays();
+            
+            document.getElementById('case-creation-form').reset();
+            document.getElementById('create-author').value = savedAuthorName;
+            
+            alert(`SUCCESS: Published case profile! $${currentCost} deducted. Next file setup cost: $${getCurrentUploadCost()}`);
+            renderCaseList();
+            showScreen('screen-inbox');
+        }
+
+        function openSolveModal() {
+            const data = caseDatabase[activeCaseKey];
+            const selector = document.getElementById('accused-murderer');
+            selector.innerHTML = '<option value="">-- Name Culprit --</option>';
+            data.suspects.forEach(suspect => {
+                selector.innerHTML += `<option value="${suspect}">${suspect}</option>`;
+            });
+            document.getElementById('overlay').style.display = 'block';
+            document.getElementById('solve-modal').style.display = 'block';
+        }
+
+        function closeSolveModal() {
+            document.getElementById('overlay').style.display = 'none';
+            document.getElementById('solve-modal').style.display = 'none';
+        }
+
+        function submitAccusation() {
+            const selected = document.getElementById('accused-murderer').value;
+            const data = caseDatabase[activeCaseKey];
+            closeSolveModal();
+
+            if (!selected) return alert("Select an accused entity.");
+
+            if (selected === data.correctAnswer) {
+                bankBalance += data.reward;
+                solvedCasesHistory.push(activeCaseKey);
+                
+                let royaltyMessage = "";
+                if (activeCaseKey.startsWith("custom_")) {
+                    bankBalance += 100;
+                    royaltyMessage = "\n\n👤 DESIGNER BONUS: Since this custom case index was processed perfectly, a $100 loyalty creator asset royalty bonus was wired to your account!";
+                }
+                
+                saveGameState();
+                updateCostDisplays();
+                
+                alert(`SUCCESS: Case file solved perfectly!\n\nReward bounty of $${data.reward} credited.${royaltyMessage}`);
+                showScreen('screen-inbox');
+                renderCaseList();
+            } else {
+                alert(`⚠️ WRONG ACCUSATION INTERCEPTED ⚠️\n\nYou filed an incorrect resolution document.\n\n[FILE TRUTH DECRYPTED]:\nThe accurate culprit/cause was actually: ${data.correctAnswer}.`);
+                showScreen('screen-inbox');
+            }
+        }
+
+        function resetGameData() {
+            if(confirm("Are you sure you want to completely erase your saved wallet balance, authors, and solved history?")) {
+                localStorage.clear();
+                window.location.reload();
+            }
+        }
+
+        // Initialize engine metrics on launch
+        loadGameState();
+        renderCaseList();
+    </script>
+</body>
+</html>
